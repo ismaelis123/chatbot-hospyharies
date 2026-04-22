@@ -1,6 +1,8 @@
 from flask import Flask, request, jsonify
+from flask_cors import CORS  # 👈 IMPORTANTE
 
 app = Flask(__name__)
+CORS(app, resources={r"/*": {"origins": "*"}})  # 👈 SOLUCIÓN CORS
 
 # 🔹 Respuestas predefinidas (10 preguntas)
 respuestas_opciones = {
@@ -64,14 +66,21 @@ def responder(pregunta):
     return "Solo puedo responder sobre el proyecto HospyAries. Intenta con otra pregunta o usa las opciones del 1 al 10."
 
 # 🔹 Endpoint principal del chatbot
-@app.route("/chat", methods=["POST"])
+@app.route("/chat", methods=["POST", "OPTIONS"])  # 👈 IMPORTANTE para CORS
 def chat():
-    data = request.get_json()
-    pregunta = data.get("pregunta", "")
-    respuesta = responder(pregunta)
-    return jsonify({"respuesta": respuesta})
+    data = request.get_json() or {}
 
-# 🔹 Endpoint para obtener las 10 preguntas (IMPORTANTE para tu HTML)
+    # 👇 Compatible con ambos (frontend viejo y nuevo)
+    pregunta = data.get("pregunta") or data.get("message", "")
+
+    respuesta = responder(pregunta)
+
+    return jsonify({
+        "respuesta": respuesta,
+        "reply": respuesta  # 👈 compatibilidad extra
+    })
+
+# 🔹 Endpoint para obtener las 10 preguntas
 @app.route("/opciones", methods=["GET"])
 def opciones():
     return jsonify(respuestas_opciones)
